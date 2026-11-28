@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "maj": "2026-11-28T00:00:00",
+ "colonnes": [
+  "a_faire",
+  "en_cours",
+  "fait"
+ ],
+ "taches": []
+}

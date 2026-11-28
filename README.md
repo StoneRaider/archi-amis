@@ -1,0 +1,83 @@
+# Archi : un assistant de travail pour Claude
+
+Archi, c'est Claude avec une **mémoire longue sur ton PC** (le *château*), une **sphère** dans le volet de droite qui te répond à voix haute, et une **méthode de travail** qui a fait ses preuves : interroger avant d'agir, planifier, tester, passer le relais d'une session à l'autre.
+
+Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton prénom, « tu » ou « vous », ton métier et le nom que tu veux lui donner.
+
+## Ce qu'il y a dedans
+
+| Partie | Ce que ça fait |
+| --- | --- |
+| **Le château** (`~/Archi/`) | Ta mémoire longue en simples fichiers texte : une pièce par sujet (moi, personnes, projets, travail, méthodes, leçons, bibliothèque, enquêtes…), une feuille de route, un tableau de tâches. L'assistant le lit avant de répondre et y range ce qui doit durer. |
+| **Le panneau** | Dans l'onglet Code de l'appli Claude : la sphère au-dessus du lac, la voix, le fil d'actu, les tâches en kanban, une zone où l'assistant affiche ce que tu lui demandes. |
+| **Skill `archi`** | L'assistant lui-même : son ton, sa façon de lire et de ranger le château, ses garde-fous. |
+| **Skill `methode-de-travail`** | Brief en 5 lignes, un chantier par session, la boucle étape → tests → relecture, la passation. |
+| **Skill `interrogatoire`** | Il te pose des questions en rafales, chacune avec sa réponse recommandée, jusqu'à ce que vous soyez d'accord. |
+| **Skill `planification`** | Il découpe un gros chantier en sections, puis les déroule seul, et ne s'arrête que quand ta décision est nécessaire. |
+| **Skill `passation`** | Il résume la session pour qu'une nouvelle reprenne sans rien réexpliquer. |
+| **Skill `boucles`** | Il repère ce qui revient dans ton travail et en fait des fiches d'automatisation. |
+
+## Installer
+
+Il faut l'appli **Claude** (Windows, macOS ou Linux), connectée à ton compte, avec l'onglet **Code**.
+
+### Depuis GitHub, dans l'appli Claude (le plus simple)
+
+1. Onglet **Code**, puis clique sur **+** à côté de la zone de saisie.
+2. **Plugins**, puis **Add marketplace**, et colle : `StoneRaider/archi-amis`
+3. **Add plugin**, puis choisis **assistant-archi**.
+
+### Depuis GitHub, dans un terminal (si Claude Code est installé en ligne de commande)
+
+```
+claude plugin marketplace add StoneRaider/archi-amis
+claude plugin install assistant-archi@archi-amis
+```
+
+### Depuis le ZIP
+
+1. Extrais le ZIP dans un dossier qui restera en place (par exemple `Documents/archi-amis`). Le plugin est lu **depuis ce dossier** : ne le supprime pas et ne le déplace pas ensuite.
+2. Dans l'appli : **+**, **Plugins**, **Add marketplace**, et donne le chemin du dossier extrait. Ensuite **Add plugin**, puis **assistant-archi**. Dans un terminal, c'est :
+
+```
+claude plugin marketplace add "<chemin du dossier extrait>"
+claude plugin install assistant-archi@archi-amis
+```
+
+### Ensuite
+
+1. Quitte complètement Claude, puis rouvre-le.
+2. Va dans l'onglet **Code**. La sphère apparaît dans le volet de droite. Si le volet est fermé, tape `/panneau-assistant`.
+3. Écris **« Archi, salut »**. Il fait connaissance, crée ta fiche et prend le nom que tu lui choisis.
+4. Conseil : choisis le dossier `~/Archi` (ton château) comme dossier de travail quand tu lui parles de tes affaires.
+
+Au premier démarrage, le château est créé dans `~/Archi` (`C:\Users\<toi>\Archi` sous Windows). Le panneau n'y écrit que les fichiers **qui manquent** : il n'écrase jamais rien.
+
+## Ce que le kit fait, et ne fait pas
+
+- **Aucun programme installé**, aucun réglage du système modifié, aucune donnée envoyée ailleurs que là où Claude l'envoie déjà. Tout est lisible : des fichiers Markdown pour les skills, et un module TypeScript pour le panneau (`assistant-archi/hooks/`).
+- Le panneau écrit seulement les fichiers manquants du château au démarrage, `memoire/taches.json` quand tu déplaces une carte, et sous Windows un petit fichier temporaire (`%TEMP%\assistant_archi_voix\lecture.pid`) qui sert à couper la voix.
+- La voix : sous Windows, la voix française de Windows (via PowerShell) ; sous macOS, la voix « Thomas » si elle est installée, sinon la voix par défaut ; sous Linux, la voix du système s'il y en a une. Le bouton 🔊 / 🔇 la coupe.
+- Pas de micro intégré : pour parler, utilise la dictée de Claude (ou Windows + H, ou la dictée de macOS).
+- Le château est **à toi** : il reste sur ton PC et n'est synchronisé avec personne. Sauvegarde-le comme tes autres dossiers.
+
+## Changer le nom de l'assistant
+
+Dis-lui simplement : « À partir de maintenant, tu t'appelles Jarvis. » Il met à jour `~/Archi/config.json`, et le panneau prend le nouveau nom à la fin de sa réponse (ou avec le bouton ↻ du fil d'actu). Tu peux aussi modifier ce fichier à la main :
+
+```json
+{ "assistant": "Jarvis", "utilisateur": "Camille", "tutoiement": true }
+```
+
+## Désinstaller
+
+```
+claude plugin uninstall assistant-archi@archi-amis
+claude plugin marketplace remove archi-amis
+```
+
+Le château (`~/Archi`) est **gardé**. Supprime-le toi-même si tu n'en veux plus.
+
+## Licence
+
+MIT. Les skills `interrogatoire`, `passation` et `boucles` sont adaptés des skills de [Matt Pocock](https://github.com/mattpocock/skills) (MIT).
