@@ -113,7 +113,14 @@ async function poserFichiersManquants($: any, source: string, cible: string): Pr
 
 async function preparerChateau($: any) {
   if (!BASE) return
+  const neuf = !(await $.fs.exists(BASE + '/pc/fil/fil.jsonl').catch(() => true))
   const n = await poserFichiersManquants($, slash($.plugin.root) + '/chateau_modele', BASE)
+  if (neuf && n > 0) {
+    try {
+      const ligne = JSON.stringify({ quand: maintenant(), source: 'archi', texte: 'Château créé. Bienvenue !', icone: '🏰' })
+      await $.fs.write(BASE + '/pc/fil/fil.jsonl', ligne + '\n')
+    } catch {}
+  }
   if (n > 0) {
     try {
       $.ui.toast(`Château prêt : ${n} fichier(s) posé(s) dans ${BASE}`)
@@ -127,7 +134,7 @@ async function lireReglage($: any) {
     const d = json(await $.fs.read(REGLAGE))
     const nom = String(d?.assistant ?? '').trim().slice(0, 30)
     r = {
-      assistant: nom || NOM_DEFAUT,
+      assistant: (nom || NOM_DEFAUT).normalize('NFC'),
       utilisateur: String(d?.utilisateur ?? '').trim().slice(0, 40),
       tutoiement: d?.tutoiement !== false,
       pret: !!String(d?.utilisateur ?? '').trim(),
@@ -142,7 +149,7 @@ function echapper(t: string): string {
 }
 
 function prefixe(nom: string): RegExp {
-  return new RegExp('^\\s*' + echapper(nom) + '(?![\\p{L}\\p{N}_])', 'iu')
+  return new RegExp('^\\s*' + echapper(nom.normalize('NFC')) + '(?![\\p{L}\\p{N}_])', 'iu')
 }
 
 // ---------- zone d'affichage : l'assistant y montre ce qu'on lui demande (pc/affichage/affichage.json) ----------
@@ -211,7 +218,8 @@ async function lireTaches($: any) {
   try {
     const d = json(await $.fs.read(TACHES))
     const l: Tache[] = (Array.isArray(d?.taches) ? d.taches : [])
-      .filter((t: any) => t && typeof t.id === 'string' && t.colonne in NOM_COL)
+      .filter((t: any) => t && typeof t.id === 'string' && typeof t.colonne === 'string' && Object.prototype.hasOwnProperty.call(NOM_COL, t.colonne))
+      .filter((t: any, i: number, tout: any[]) => tout.findIndex(x => x.id === t.id) === i) // un id en double : la premiere carte seulement
       .map((t: any) => ({ id: t.id, titre: String(t.titre ?? ''), projet: String(t.projet ?? ''), colonne: t.colonne, maj: t.maj }))
     await update($, taches, () => l)
   } catch {
@@ -262,13 +270,18 @@ const PS = 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
 const SCRIPT_VOIX =
   "[Console]::InputEncoding = [Text.Encoding]::UTF8; $t = [Console]::In.ReadToEnd(); " +
   "$d = Join-Path $env:TEMP 'assistant_archi_voix'; New-Item -ItemType Directory -Force $d | Out-Null; " +
-  "$p = Join-Path $d 'lecture.pid'; Set-Content -Path $p -Value $PID -Encoding ascii; " +
+  "$p = Join-Path $d 'lecture.pid'; $s = (Get-Process -Id $PID).StartTime.Ticks; " +
+  "Set-Content -Path $p -Value ([string]$PID + ';' + $s) -Encoding ascii; " +
   "try { $v = New-Object -ComObject SAPI.SpVoice; $f = $v.GetVoices('Language=40C'); " +
   "if ($f.Count -gt 0) { $v.Voice = $f.Item(0) }; [void]$v.Speak($t) } " +
-  "finally { if ((Test-Path $p) -and ((Get-Content $p -Raw).Trim() -eq [string]$PID)) { Remove-Item $p -Force } }"
+  "finally { if ((Test-Path $p) -and ((Get-Content $p -Raw).Trim() -eq ([string]$PID + ';' + $s))) { Remove-Item $p -Force -ErrorAction SilentlyContinue } }"
+// le stop ne touche qu'un processus dont le numero ET l'heure de demarrage sont ceux notes par la voix :
+// un numero perime (PC redemarre, voix coupee net) ne peut jamais arreter un autre programme
 const SCRIPT_TAIRE =
   "$p = Join-Path $env:TEMP 'assistant_archi_voix\\lecture.pid'; if (Test-Path $p) { " +
-  "$i = [int]((Get-Content $p -Raw).Trim()); Stop-Process -Id $i -Force -ErrorAction SilentlyContinue; " +
+  "$v = (Get-Content $p -Raw).Trim() -split ';'; $i = [int]$v[0]; " +
+  "$q = Get-Process -Id $i -ErrorAction SilentlyContinue; " +
+  "if ($q -and $v.Count -eq 2 -and [string]$q.StartTime.Ticks -eq $v[1]) { Stop-Process -Id $i -Force -ErrorAction SilentlyContinue }; " +
   "Remove-Item $p -Force -ErrorAction SilentlyContinue }"
 const VOIX_MAC = 'Thomas' // voix francaise livree avec macOS ; absente : voix par defaut
 let coupure: AbortController | null = null
@@ -277,11 +290,12 @@ let coupure: AbortController | null = null
 let fileVoix: Promise<void> = Promise.resolve()
 let generation = 0
 
-function direEnFile($: any, texte: string) {
-  const g = generation
-  fileVoix = fileVoix.then(() => (g === generation ? dire($, texte) : undefined)).catch(() => {})
+function direEnFile($: any, texte: string, g = generation) {
+  fileVoix = fileVoix.then(() => (g === generation ? dire($, texte, g) : undefined)).catch(() => {})
 }
-const MODELE_SYNTHESE = 'claude-haiku-5-5'
+
+let voixEnCours = false // un PowerShell de voix tourne : seul cas ou le stop a quelque chose a arreter
+const MODELE_SYNTHESE = 'haiku'
 
 function consigneOrale(r: Reglage): string {
   const qui = r.utilisateur || "la personne"
@@ -323,7 +337,7 @@ async function syntheseOrale($: any, reponse: string): Promise<string> {
   return (simple.match(/[^.!?]+[.!?]/g) || [simple]).slice(0, 2).join(' ').slice(0, 300)
 }
 
-async function dire($: any, texte: string) {
+async function dire($: any, texte: string, g = generation) {
   if (!texte) return
   const n = Date.now()
   await update($, parole, () => n)
@@ -331,11 +345,16 @@ async function dire($: any, texte: string) {
     $.clock.after(Math.min(30000, 900 + texte.length * 72), () => void update($, parole, p => (p === n ? 0 : p)))
   } catch {}
   if (PLATEFORME === 'windows') {
-    // PowerShell a tourne (meme coupe par le bouton stop) : on s'arrete la, sans relancer une autre voix
+    // coupe par le bouton stop (generation changee) : on s'arrete la ; vraie panne : repli sur la voix du systeme
     try {
-      await $.process.run([PS, '-NoProfile', '-NonInteractive', '-Command', SCRIPT_VOIX], { stdin: texte, timeoutMs: 120000 })
-      return
-    } catch {}
+      voixEnCours = true
+      const res = await $.process.run([PS, '-NoProfile', '-NonInteractive', '-Command', SCRIPT_VOIX], { stdin: texte, timeoutMs: 120000 })
+      if (res.exitCode === 0 || g !== generation) return
+    } catch {
+      if (g !== generation) return
+    } finally {
+      voixEnCours = false
+    }
   }
   const ctl = new AbortController()
   coupure = ctl
@@ -359,7 +378,7 @@ async function taire($: any) {
     coupure?.abort('coupé')
   } catch {}
   coupure = null
-  if (PLATEFORME !== 'windows') return
+  if (PLATEFORME !== 'windows' || !voixEnCours) return
   try {
     await $.process.run([PS, '-NoProfile', '-NonInteractive', '-Command', SCRIPT_TAIRE], { timeoutMs: 15000 })
   } catch {}
@@ -467,10 +486,9 @@ async function rafraichir($: any) {
   if (titreOuvert && reg.assistant !== titreOuvert) {
     titreOuvert = reg.assistant
     try {
-      await $.ui.open({ id: PANE, title: reg.assistant, backgroundColor: C.fond })
+      $.ui.toast(`Je m'appelle maintenant ${reg.assistant}. Le titre du volet suivra à sa prochaine ouverture.`)
     } catch {}
   }
-  await update($, chateau, () => null)
   const c = await lireChateau($)
   await update($, chateau, () => c)
   await lireActu($)
@@ -481,7 +499,7 @@ let tourEnCours = false
 let enAttente: string[] = []
 
 async function envoyer($: any, texte: string) {
-  const t = texte.trim()
+  const t = texte.trim().normalize('NFC')
   if (!t) return
   const nom = (await read($, reglage)).assistant
   const complet = prefixe(nom).test(t) ? t : `${nom}, ${t}`
@@ -545,7 +563,7 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       tourEnCours = true
       await update($, etat, () => 'reflechit' as Etat)
-      const t = e.text.trim()
+      const t = e.text.trim().normalize('NFC')
       const nom = (await read($, reglage)).assistant
       const pourArchi = prefixe(nom).test(t)
       if (t) await update($, tourArchi, () => pourArchi)
@@ -554,7 +572,7 @@ export const register: Register = on => {
       derniereQuestion = t
       tamponOral = ''
       if (t && !t.startsWith('<')) {
-        const sans = t.replace(new RegExp('^\\s*' + echapper(nom) + '(?![\\p{L}\\p{N}_])\\s*[,:]?\\s*', 'iu'), '').trim()
+        const sans = t.replace(new RegExp('^\\s*' + echapper(nom.normalize('NFC')) + '(?![\\p{L}\\p{N}_])\\s*[,:]?\\s*', 'iu'), '').trim()
         await update($, fil, l => [...l, { qui: 'toi' as const, texte: court(sans, 400), heure: heure() }].slice(-12))
       }
     }
@@ -592,7 +610,12 @@ export const register: Register = on => {
           if (lignesOrales(reponse, true).length > 0) await direNouvelles($, reponse, true)
           else if (ditsCeTour.length === 0) {
             try {
-              $.clock.after(10, () => void syntheseOrale($, reponse).then(t => direEnFile($, t)))
+              const g = generation
+              $.clock.after(10, () =>
+                void syntheseOrale($, reponse).then(async t => {
+                  if (g === generation && (await read($, voix))) direEnFile($, t, g)
+                }),
+              )
             } catch {}
           }
         }
@@ -660,14 +683,14 @@ export const register: Register = on => {
     const alt: Record<ModeSphere, string> = {
       repos: `${nom} attend`, ecoute: `${nom} écoute`, reflechit: `${nom} réfléchit`, parle: `${nom} parle`, erreur: `${nom} a un souci`, pause: `${nom} en pause`,
     }
-    const motEtat = !reg.pret && et === 'attente' ? `Dis « ${nom}, salut » pour faire connaissance.` : MOT_ETAT[et]
+    const motEtat = !reg.pret && et === 'attente' ? `Pour faire connaissance : « ${nom}, salut »` : MOT_ETAT[et]
 
     return (
       <Box flexDirection="column" backgroundColor={C.fond} padding={1}>
         <Box flexDirection="row" alignItems="center" justifyContent="space-between">
-          <Text color={C.vert} bold>{nom.toUpperCase().split('').join(' ')}</Text>
+          <Text color={C.vert} bold>{[...nom.toUpperCase()].join(' ')}</Text>
           <Box flexDirection="row" alignItems="center" gap="xs">
-            <Button key="voix" plain onPress={() => void update($, voix, v => !v)}>
+            <Button key="voix" plain onPress={() => void update($, voix, v => !v).then(async () => { if (!(await read($, voix))) await taire($) })}>
               <Text color={parle ? C.vert : C.texte2}>{parle ? '🔊 voix' : '🔇 muet'}</Text>
             </Button>
             <Button key="taire" plain onPress={() => void taire($)}>

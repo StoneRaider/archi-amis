@@ -45,7 +45,7 @@ export function lireLignes(src: Source, contenu: string): Actu[] {
     if (src.json) {
       let o: any
       try {
-        o = JSON.parse(l)
+        o = JSON.parse(l.replace(/^\uFEFF/, ''))
       } catch {
         continue
       }

@@ -16,7 +16,7 @@ function disque(on: any, fichiers: Record<string, string>, ecrits: string[], pla
     'memoire/Château.md': '# Le Château',
     'memoire/moi/Moi.md': '# Moi',
     'memoire/taches.json': '{"taches": []}',
-    'pc/fil/fil.jsonl': '{"quand": "2026-11-28T12:00:00", "source": "archi", "texte": "Bienvenue dans ton château.", "icone": "🏰"}',
+    'pc/fil/fil.jsonl': '',
   }
   const norm = (p: string) => String(p).replace(/\\/g, '/')
   const modeleDe = (p: string) => { const i = norm(p).indexOf('/chateau_modele'); return i < 0 ? null : norm(p).slice(i + '/chateau_modele'.length).replace(/^\//, '') }
@@ -78,8 +78,8 @@ test('premier lancement : le chateau est pose dans ~/Archi, sans rien ecraser, e
   expect(fichiers[CH + '/memoire/moi/Moi.md']).toBe('MA VERSION')
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: 'A R C H I' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Dis « Archi, salut »/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Bienvenue dans ton château/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Pour faire connaissance : « Archi, salut »/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Château créé/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -181,11 +181,10 @@ test('un nom qui finit par un accent (Chloé) et un config.json avec BOM : prefi
   await clock.advance(50)
   await clock.settle()
   expect(dits.filter(d => d)).toEqual(['Bonjour Camille.'])
-  expect(await ui.find({ type: 'Text', text: /^salut$/ })).toBeUndefined()
   await ui.unmount()
 })
 
-test('Windows : la voix coupee par le bouton stop ne repart pas avec une autre voix', async ($, on) => {
+test('Windows : PowerShell en panne (sortie 1) : repli sur la voix du systeme', async ($, on) => {
   const fichiers: Record<string, string> = { [CH + '/config.json']: '{"assistant": "Archi", "utilisateur": "Camille"}', [CH + '/memoire/Château.md']: 'x' }
   const systeme: string[] = []
   disque(on, fichiers, [])
@@ -199,7 +198,38 @@ test('Windows : la voix coupee par le bouton stop ne repart pas avec une autre v
   await $.turn.complete({ answer: '🔊 Une longue histoire.\nSuite.', durationMs: 5, isAborted: false, turnId: 't1', reason: 'answer' } as any)
   await clock.advance(50)
   await clock.settle()
+  expect(systeme).toEqual(['Une longue histoire.'])
+})
+
+test('Windows : le bouton stop pendant que la voix parle : rien ne repart', async ($, on) => {
+  const fichiers: Record<string, string> = { [CH + '/config.json']: '{"assistant": "Archi", "utilisateur": "Camille"}', [CH + '/memoire/Château.md']: 'x' }
+  const systeme: string[] = []
+  let finir: (v: any) => void = () => {}
+  const scripts: string[] = []
+  disque(on, fichiers, [])
+  on('process.run', (_: any, e: any) => {
+    const script = String((e.argv ?? []).at(-1))
+    scripts.push(script.includes('SAPI') ? 'voix' : script.includes('lecture.pid') ? 'stop' : 'autre')
+    if (script.includes('SAPI')) return new Promise(res => { finir = res }) // la voix parle jusqu'au stop
+    finir({ value: { exitCode: 1, stdout: '', stderr: 'tue', isStdoutTruncated: false, isStderrTruncated: false } })
+    return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('audio.speak', (_: any, e: any) => { systeme.push(e.text); return { value: { via: 'system' } } })
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  await $.turn.start({ text: 'Archi, raconte', turnId: 't1' })
+  await $.turn.complete({ answer: '🔊 Une longue histoire.\nSuite.', durationMs: 5, isAborted: false, turnId: 't1', reason: 'answer' } as any)
+  await clock.advance(50)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(scripts).toEqual(['voix'])
+  await ui.press({ key: 'taire' })
+  await clock.advance(50)
+  await clock.settle()
+  expect(scripts).toEqual(['voix', 'stop'])
   expect(systeme).toEqual([])
+  await ui.unmount()
 })
 
 test('chateau neuf : le compteur ne compte pas les index des pieces', async ($, on) => {

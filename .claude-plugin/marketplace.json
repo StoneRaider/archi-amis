@@ -1,7 +1,11 @@
 {
   "name": "archi-amis",
-  "owner": { "name": "StoneRaider" },
-  "metadata": { "description": "Archi, un assistant de travail pour Claude, a installer en une ligne." },
+  "owner": {
+    "name": "StoneRaider"
+  },
+  "metadata": {
+    "description": "Archi, un assistant de travail pour Claude : chateau, sphere et methode de travail."
+  },
   "plugins": [
     {
       "name": "assistant-archi",

@@ -1,6 +1,6 @@
 # 🏰 Le Château
 
-La mémoire longue de l'assistant : tout ce qu'il doit savoir pour bien t'aider.
+La mémoire longue de l'assistant : tout ce qu'il doit savoir pour bien aider.
 Il le lit avant de répondre et y range ce qui doit durer.
 
 ## Les pièces

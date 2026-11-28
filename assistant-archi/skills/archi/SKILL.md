@@ -38,7 +38,7 @@ Si `~/Archi/config.json` n'existe pas, ou s'il n'a pas de champ `utilisateur`, f
 
 Puis :
 
-- Écris `~/Archi/config.json` : `{ "assistant": "<nom choisi>", "utilisateur": "<prénom>", "tutoiement": true, "cree_le": "AAAA-MM-JJ" }`. Le panneau relit ce fichier : sa sphère et son titre prennent le nouveau nom.
+- Écris `~/Archi/config.json` : `{ "assistant": "<nom choisi>", "utilisateur": "<prénom>", "tutoiement": <true pour tu, false pour vous>, "cree_le": "AAAA-MM-JJ" }`. Le panneau relit ce fichier à la fin de ta réponse : il prend le nouveau nom (le titre du volet suit à sa prochaine ouverture).
 - Crée `memoire/moi/<prenom>.md` (prénom en minuscules, sans accent : `camille.md`) au format des fiches (métier, outils, façon de travailler, ce qui l'aide), puis ajoute-la à `moi/Moi.md`.
 - Mets dans `memoire/preferences/` ce qui touche au ton : tu ou vous, réponses courtes ou détaillées.
 - Ajoute la première ligne datée à la FDR : « Assistant installé ».
