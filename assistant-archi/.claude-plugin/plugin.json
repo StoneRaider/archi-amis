@@ -1,6 +1,6 @@
 {
   "name": "assistant-archi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Archi, un assistant de travail pour Claude : son chateau (memoire longue), sa sphere dans le volet de droite, et une methode de travail (interrogatoire, plan, passation, boucles).",
   "types": "./types/index.d.ts",
   "author": {

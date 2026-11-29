@@ -13,7 +13,7 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | **Skill `archi`** | L'assistant lui-même : son ton, sa façon de lire et de ranger le château, ses garde-fous. |
 | **Skill `methode-de-travail`** | Brief en 5 lignes, un chantier par session, la boucle étape → tests → relecture, la passation. |
 | **Skill `interrogatoire`** | Il te pose des questions en rafales, chacune avec sa réponse recommandée, jusqu'à ce que vous soyez d'accord. |
-| **Skill `planification`** | Il découpe un gros chantier en sections, puis les déroule seul, et ne s'arrête que quand ta décision est nécessaire. |
+| **Skill `planification`** | Il découpe un gros chantier en sections rangées en vagues, puis lance en parallèle, chez des sous-agents, toutes celles qui ne dépendent pas les unes des autres. Il vérifie et rassemble leur travail, et ne s'arrête que quand ta décision est nécessaire. |
 | **Skill `passation`** | Il résume la session pour qu'une nouvelle reprenne sans rien réexpliquer. |
 | **Skill `boucles`** | Il repère ce qui revient dans ton travail et en fait des fiches d'automatisation. |
 

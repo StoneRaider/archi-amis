@@ -11,7 +11,7 @@
       "name": "assistant-archi",
       "source": "./assistant-archi",
       "description": "Archi : chateau (memoire longue), sphere dans le volet de droite, methode de travail (interrogatoire, plan, passation, boucles).",
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ]
 }
