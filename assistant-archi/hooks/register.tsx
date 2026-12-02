@@ -11,6 +11,11 @@ import type { Register } from 'claude-code'
 import type { Actu, Chateau, Colonne, Etat, Fiche, Ligne, Reglage, Tache } from '../types'
 import { actusChateau, fusionner, lireLignes, SOURCES } from './fil_actu'
 import { sceneSvg } from './scene'
+// le monument suit les questions : l'assistant se met a reflechir -> la sphere aspire le monument debout ;
+// la reponse arrive -> elle recrache le suivant (Chichen Itza, Colisee, Zeus, Gizeh, Poseidon, Pantheon), qui reste jusqu'a la question d'apres
+let numMonument = 0
+let modePrecedent = ''
+let recracheA = 0
 import type { ModeSphere } from './sphere'
 import { devinerSujet } from './sujet'
 import type { Sujet } from './sujet'
@@ -503,6 +508,32 @@ async function envoyer($: any, texte: string) {
   if (!t) return
   const nom = (await read($, reglage)).assistant
   const complet = prefixe(nom).test(t) ? t : `${nom}, ${t}`
+  // un message envoye par le panneau a l'origine « plugin », jamais « composer » : l'appli refuse alors d'ouvrir
+  // une session. Pour ces demandes-la, le texte va dans la zone de saisie et l'utilisateur appuie sur Entree :
+  // ce geste-la compte comme tape par lui.
+  if (DEMANDE_SESSION.test(complet)) {
+    try {
+      const avant = await $.prompt.read()
+      const brouillon = (avant?.text ?? '').trim()
+      const r = await $.prompt.fill({ text: (brouillon ? '\n' : '') + complet, mode: 'append' })
+      if (r?.isFilled) {
+        try {
+          await update($, saisie, n => n + 1)
+        } catch {}
+        try {
+          $.ui.toast('Appuie sur Entrée pour ouvrir la session.')
+        } catch {}
+        return
+      }
+      // « unanswered » : le texte est peut-etre arrive dans la zone ; tout autre refus : on envoie normalement
+      if (r?.refusal === 'unanswered') {
+        try {
+          $.ui.toast('Regarde la zone de saisie, puis appuie sur Entrée.')
+        } catch {}
+        return
+      }
+    } catch {}
+  }
   if (tourEnCours) {
     enAttente.push(complet)
     try {
@@ -513,6 +544,9 @@ async function envoyer($: any, texte: string) {
   await update($, saisie, n => n + 1)
   await $.prompt.submit({ text: complet, asUser: true })
 }
+
+// demandes d'ouverture de session : « ouvre-moi une session », « lance une nouvelle session », « une session à part »…
+const DEMANDE_SESSION = /\bsession\s+(à|a)\s+part\b|\b(ouvre|ouvrir|lance|lancer|démarre|demarre|crée|cree)[-\s](moi|nous)?[-\s]?(une|un)?\s*(nouvelle\s+)?session\b(?!\s+(ssh|stripe|de\s+tests?|parlementaire)\b)/i
 
 async function viderAttente($: any) {
   if (!enAttente.length) return
@@ -676,6 +710,10 @@ export const register: Register = on => {
     const parleMaintenant = (await read($, parole)) > 0
     const suj = await read($, sujet)
     const mode: ModeSphere = et === 'erreur' ? 'erreur' : parleMaintenant ? 'parle' : et === 'reflechit' ? 'reflechit' : 'repos'
+    if (modePrecedent === 'reflechit' && mode !== 'reflechit') { numMonument++; recracheA = Date.now() }
+    modePrecedent = mode
+    // la sortie du monument ne se joue qu'une fois : passe 2,5 s, il est simplement debout (un nouveau rendu ne la rejoue pas)
+    const phase = mode === 'reflechit' ? 'aspire' : Date.now() - recracheA < 2500 ? 'recrache' : 'pose'
     const sujetVisible = suj && suj.jusqua > Date.now() && (mode === 'parle' || mode === 'repos') ? { nom: suj.nom, mots: suj.mots } : null
     const largeurScene = Math.max(240, Math.min(460, Math.round(((e.props as any)?.bodyColumns ?? 44) * 8.6)))
     const hauteurScene = Math.round((largeurScene * 3) / 4)
@@ -701,7 +739,7 @@ export const register: Register = on => {
 
         <Box flexDirection="column" alignItems="center" marginTop={1}>
           {plein ? null : Svg ? (
-            <Svg key="sphere" source={sceneSvg(mode, sujetVisible, 'R')} alt={alt[mode]} width={largeurScene} height={hauteurScene} />
+            <Svg key="sphere" source={sceneSvg(mode, sujetVisible, 'R', 'N', numMonument, phase)} alt={alt[mode]} width={largeurScene} height={hauteurScene} />
           ) : (
             <Text color={C.vert}>{et === 'reflechit' ? '( ◌ réfléchit… )' : '(  ●  )'}</Text>
           )}

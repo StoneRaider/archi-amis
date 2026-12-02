@@ -16,6 +16,14 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | **Skill `planification`** | Il découpe un gros chantier en sections rangées en vagues, puis lance en parallèle, chez des sous-agents, toutes celles qui ne dépendent pas les unes des autres. Il vérifie et rassemble leur travail, et ne s'arrête que quand ta décision est nécessaire. |
 | **Skill `passation`** | Il résume la session pour qu'une nouvelle reprenne sans rien réexpliquer. |
 | **Skill `boucles`** | Il repère ce qui revient dans ton travail et en fait des fiches d'automatisation. |
+| **Skill `impeccable`** | Design d'interfaces (sites, applis, tableaux de bord, maquettes) avec un vrai parti pris, puis vérification à l'écran. Skill de Paul Bakaus, copié tel quel (Apache 2.0). |
+
+## Nouveautés 1.2.0
+
+- **Monuments en briques** dans le panneau : la sphère aspire le monument pendant que l'assistant réfléchit, et en recrache un autre à la réponse.
+- **Mode Entrée** : une demande « ouvre une nouvelle session » écrite dans le panneau est placée dans la zone de saisie ; tu n'as plus qu'à appuyer sur Entrée.
+- **Skill Impeccable** (design d'interfaces : sites, applis, tableaux de bord), de Paul Bakaus, ajouté tel quel sous licence Apache 2.0 : voir `assistant-archi/skills/impeccable/ORIGINE.md`.
+- **Méthode de travail** : nouvelle partie « Questions et études : dire ce qui manque ». Avant de conclure, l'assistant cherche les hypothèses muettes, pose la question si toi seul as la réponse, ou signale ce qui manque.
 
 ## Installer
 
@@ -55,9 +63,11 @@ Au premier démarrage, le château est créé dans `~/Archi` (`C:\Users\<toi>\Ar
 
 ## Ce que le kit fait, et ne fait pas
 
-- **Aucun programme installé**, aucun réglage du système modifié, aucune donnée envoyée ailleurs que là où Claude l'envoie déjà. Tout est lisible : des fichiers Markdown pour les skills, et un module TypeScript pour le panneau (`assistant-archi/hooks/`).
+- **Aucun programme installé**, aucun réglage du système modifié, aucune donnée envoyée ailleurs que là où Claude l'envoie déjà. Tout est lisible : des fichiers Markdown pour les skills, et un module TypeScript pour le panneau (`assistant-archi/hooks/`). Exception : le skill `impeccable`. Au premier usage, il télécharge son outil depuis les versions officielles de son projet (github.com/pbakaus/impeccable) et le range dans `~/.impeccable`. Il vérifie aussi s'il existe des mises à jour et envoie par défaut des statistiques d'usage anonymes à son projet. Pour les couper : `{ "telemetry": false }` dans `~/.impeccable/config.json`. Détails dans `assistant-archi/skills/impeccable/ORIGINE.md`.
 - Le panneau écrit seulement les fichiers manquants du château au démarrage, `memoire/taches.json` quand tu déplaces une carte, et sous Windows un petit fichier temporaire (`%TEMP%\assistant_archi_voix\lecture.pid`) qui sert à couper la voix.
 - La voix : sous Windows, la voix française de Windows (via PowerShell) ; sous macOS, la voix « Thomas » si elle est installée, sinon la voix par défaut ; sous Linux, la voix du système s'il y en a une. Le bouton 🔊 / 🔇 la coupe.
+- Les monuments : sous la sphère, un monument en briques (Chichen Itza, Colisée, Zeus, Gizeh, Poséidon, Panthéon). Quand l'assistant réfléchit, la sphère l'aspire ; quand la réponse arrive, elle recrache le suivant.
+- Le mode Entrée : si tu demandes au panneau d'ouvrir une nouvelle session, il met ta phrase dans la zone de saisie de Claude au lieu de l'envoyer. Appuie sur Entrée : l'appli n'ouvre une session que pour un message tapé par toi.
 - Pas de micro intégré : pour parler, utilise la dictée de Claude (ou Windows + H, ou la dictée de macOS).
 - Le château est **à toi** : il reste sur ton PC et n'est synchronisé avec personne. Sauvegarde-le comme tes autres dossiers.
 
@@ -76,8 +86,8 @@ claude plugin uninstall assistant-archi@archi-amis
 claude plugin marketplace remove archi-amis
 ```
 
-Le château (`~/Archi`) est **gardé**. Supprime-le toi-même si tu n'en veux plus.
+Le château (`~/Archi`) est **gardé**, comme le dossier de l'outil Impeccable (`~/.impeccable`). Supprime-les toi-même si tu n'en veux plus.
 
 ## Licence
 
-MIT. Les skills `interrogatoire`, `passation` et `boucles` sont adaptés des skills de [Matt Pocock](https://github.com/mattpocock/skills) (MIT).
+MIT. Les skills `interrogatoire`, `passation` et `boucles` sont adaptés des skills de [Matt Pocock](https://github.com/mattpocock/skills) (MIT). Le skill `impeccable` est l'œuvre de [Paul Bakaus](https://github.com/pbakaus/impeccable), sous licence Apache 2.0 (texte dans `assistant-archi/skills/impeccable/LICENSE`), copié sans modification.

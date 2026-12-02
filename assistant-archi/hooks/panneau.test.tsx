@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
+import { sceneSvg } from './scene'
 
 const PANE = {
   plugin: 'assistant-archi',
@@ -246,5 +247,50 @@ test('chateau neuf : le compteur ne compte pas les index des pieces', async ($, 
   await clock.settle()
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /château : 1 fiches/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('monuments en briques : debout au repos, aspires pendant la reflexion, le suivant recrache a la reponse', async () => {
+  const noms = ['chichen', 'colisee', 'zeus', 'gizeh', 'poseidon', 'pantheon']
+  noms.forEach((nom, i) => {
+    const debout = sceneSvg('repos', null, 'R', 'N', i, 'pose')
+    expect(debout).toContain(`data-monument="${nom}"`)
+    expect(debout).not.toContain('@keyframes zn0') // debout, il ne bouge pas
+    for (const [mode, ph] of [['reflechit', 'aspire'], ['parle', 'recrache']] as const) {
+      const svg = sceneSvg(mode, null, 'R', 'N', i, ph)
+      expect(svg).toContain('@keyframes zn0')
+      expect(svg).toContain('prefers-reduced-motion')
+      expect(svg.length).toBeLessThan(131072)
+    }
+  })
+  expect(sceneSvg('repos', null, 'R', 'N', 7, 'pose')).toContain('data-monument="colisee"') // le numero tourne en boucle
+  // les autres envols : la lettre A (A) et la galaxie (S, par defaut)
+  for (const e of ['A', 'S'] as const) expect(sceneSvg('reflechit', null, 'R', e)).toContain('@keyframes zen')
+  expect(sceneSvg('reflechit', null, 'R')).toContain('@keyframes zen')
+  expect(sceneSvg('repos', null, 'R')).not.toContain(' zen"') // au repos, rien ne s'envole
+})
+
+test('mode Entree : une demande de session va dans la zone de saisie au lieu de partir', async ($, on) => {
+  const fichiers: Record<string, string> = {
+    [CH + '/config.json']: '{"assistant": "Jarvis", "utilisateur": "Camille", "tutoiement": true}',
+    [CH + '/memoire/Château.md']: 'x',
+  }
+  const envoyes: string[] = []
+  const remplis: string[] = []
+  disque(on, fichiers, [])
+  on('prompt.submit', (_: any, e: any) => { envoyes.push(e.text); return { text: e.text } })
+  on('prompt.read', () => ({ value: { text: '', cursor: 0 } }) as any)
+  on('prompt.fill', (_: any, e: any) => { remplis.push(e.text); return { isFilled: true, text: e.text, cursor: e.text.length } as any })
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.input({ key: 'saisie-0', text: 'ouvre-moi une nouvelle session pour le jardin' })
+  expect(remplis).toEqual(['Jarvis, ouvre-moi une nouvelle session pour le jardin'])
+  expect(envoyes).toEqual([])
+  await ui.input({ key: 'saisie-1', text: 'quoi de neuf ?' }) // un message ordinaire part toujours directement
+  expect(envoyes.at(-1)).toBe('Jarvis, quoi de neuf ?')
+  expect(remplis.length).toBe(1)
   await ui.unmount()
 })
