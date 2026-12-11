@@ -9,7 +9,7 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | Partie | Ce que ça fait |
 | --- | --- |
 | **Le château** (`~/Archi/`) | Ta mémoire longue en simples fichiers texte : une pièce par sujet (moi, personnes, projets, travail, méthodes, leçons, bibliothèque, enquêtes…), une feuille de route, un tableau de tâches. L'assistant le lit avant de répondre et y range ce qui doit durer. |
-| **Le panneau** | Dans l'onglet Code de l'appli Claude : la sphère au-dessus du lac, la voix, le fil d'actu, les tâches en kanban, une zone où l'assistant affiche ce que tu lui demandes. |
+| **Le panneau** | Dans l'onglet Code de l'appli Claude : la sphère au-dessus du lac, la voix, le fil d'actu, les tâches en kanban, une boîte à outils (un clic écrit la commande dans la saisie), une zone où l'assistant affiche ce que tu lui demandes. |
 | **Skill `archi`** | L'assistant lui-même : son ton, sa façon de lire et de ranger le château, ses garde-fous. |
 | **Skill `methode-de-travail`** | Brief en 5 lignes, un chantier par session, la boucle étape → tests → relecture, la passation. |
 | **Skill `interrogatoire`** | Il te pose des questions en rafales, chacune avec sa réponse recommandée, jusqu'à ce que vous soyez d'accord. |
@@ -17,6 +17,15 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | **Skill `passation`** | Il résume la session pour qu'une nouvelle reprenne sans rien réexpliquer. |
 | **Skill `boucles`** | Il repère ce qui revient dans ton travail et en fait des fiches d'automatisation. |
 | **Skill `impeccable`** | Design d'interfaces (sites, applis, tableaux de bord, maquettes) avec un vrai parti pris, puis vérification à l'écran. Skill de Paul Bakaus, copié tel quel (Apache 2.0). |
+| **Skill `preparation-chantier`** | Avant un chantier physique (bricolage, jardin, montage, impression 3D) : matériaux, phases, liste de **tout** le matériel, petit matériel compris, puis liste de courses chiffrée. |
+| **Skill `bibliotheques-ui`** | Où piocher des composants d'interface et d'animation (Uiverse, GSAP, Magic UI, Aceternity, Ionic…) plutôt que coder la moyenne d'internet. |
+
+## Nouveautés 1.3.0
+
+- **Plus aucun message perdu sans le dire** : un message écrit dans le panneau pendant que l'assistant travaille est confié tout de suite à Claude (avant, le panneau le gardait dans sa propre file, qui pouvait rester bloquée et le perdre après un Stop). S'il est bloqué, il repart une fois ; bloqué deux fois, il t'attend dans la zone de saisie, avec un message.
+- **Message coupé net** : une question coupée avant toute réponse dans les 4 premières secondes (l'appli qui redémarre, par exemple) est renvoyée une fois.
+- **Boîte à outils** à côté du fil d'actu, en tiroirs : Site · appli (Impeccable, bibliothèques d'UI, Ionic), Chantier, Méthode. Un clic écrit la commande dans la zone de saisie, sans l'envoyer.
+- **Deux skills de plus** : `preparation-chantier` et `bibliotheques-ui`.
 
 ## Nouveautés 1.2.0
 

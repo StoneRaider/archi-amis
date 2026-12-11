@@ -294,3 +294,120 @@ test('mode Entree : une demande de session va dans la zone de saisie au lieu de 
   expect(remplis.length).toBe(1)
   await ui.unmount()
 })
+
+// ---------- envoi sur : rien ne se perd sans le dire ----------
+function envoiQuiJette(on: any, fichiers: Record<string, string>, envois: any[], remplis: string[], jets: number) {
+  disque(on, fichiers, [])
+  on('prompt.submit', (_: any, e: any) => {
+    envois.push({ text: e.text, wait: e.wait })
+    return envois.length <= jets ? { drop: 'Stop' } : { text: e.text }
+  })
+  on('prompt.fill', (_: any, e: any) => { remplis.push(e.text); return { isFilled: true, text: e.text, cursor: e.text.length } as any })
+}
+
+const AMI = () => ({ [CH + '/config.json']: '{"assistant": "Archi", "utilisateur": "Camille"}', [CH + '/memoire/Château.md']: 'x' })
+
+test('pendant un tour, le message entre dans le tour en cours (pas de file maison)', async ($, on) => {
+  const envois: any[] = []
+  envoiQuiJette(on, AMI(), envois, [], 0)
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  await $.turn.start({ text: 'Archi, une longue tache', turnId: 't1' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.input({ key: 'saisie-0', text: 'non, attends' })
+  await clock.advance(10)
+  expect(envois.at(-1)).toEqual({ text: 'Archi, non, attends', wait: false })
+  // un tour interrompu ne bloque rien : le message suivant part aussi, normalement
+  await $.turn.complete({ answer: '', durationMs: 60000, isAborted: true, turnId: 't1', reason: 'aborted' } as any)
+  await ui.input({ key: 'saisie-1', text: 'et maintenant ?' })
+  await clock.advance(10)
+  expect(envois.at(-1)?.text).toBe('Archi, et maintenant ?')
+  await ui.unmount()
+})
+
+test('un message jete repart une fois ; jete deux fois, il attend dans la zone de saisie', async ($, on) => {
+  const envois: any[] = []
+  const remplis: string[] = []
+  envoiQuiJette(on, AMI(), envois, remplis, 2)
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.input({ key: 'saisie-0', text: 'premier' })
+  await clock.advance(2000)
+  await clock.settle()
+  expect(envois.map(x => x.text)).toEqual(['Archi, premier', 'Archi, premier'])
+  expect(remplis).toEqual(['Archi, premier'])
+  await ui.unmount()
+})
+
+test('coupure : un message coupe avant toute reponse, dans les 4 s, est renvoye une seule fois', async ($, on) => {
+  const envoyes: string[] = []
+  disque(on, AMI(), [])
+  on('prompt.submit', (_: any, e: any) => { envoyes.push(e.text); return { text: e.text } })
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  await $.turn.start({ text: 'Archi, le jardin.', turnId: 'c1' })
+  await $.turn.complete({ answer: '', durationMs: 1700, isAborted: true, turnId: 'c1', reason: 'aborted' } as any)
+  await clock.advance(10)
+  expect(envoyes).toEqual(['Archi, le jardin.'])
+  // coupe une deuxieme fois : on ne boucle pas
+  await $.turn.start({ text: 'Archi, le jardin.', turnId: 'c2' })
+  await $.turn.complete({ answer: '', durationMs: 1700, isAborted: true, turnId: 'c2', reason: 'aborted' } as any)
+  // arrete apres 4 s, ou apres un debut de reponse : rien n'est renvoye
+  await $.turn.start({ text: 'Archi, autre chose', turnId: 'c3' })
+  await $.turn.complete({ answer: '', durationMs: 9000, isAborted: true, turnId: 'c3', reason: 'aborted' } as any)
+  await $.turn.start({ text: 'Archi, encore', turnId: 'c4' })
+  await $.turn.complete({ answer: 'Je comm', durationMs: 1000, isAborted: true, turnId: 'c4', reason: 'aborted' } as any)
+  await clock.advance(10)
+  expect(envoyes.length).toBe(1)
+})
+
+// ---------- boite a outils ----------
+test('boite a outils : a cote du fil d actu ; un clic pre-remplit la saisie sans envoyer ; tiroirs', async ($, on) => {
+  const envoyes: string[] = []
+  const remplis: string[] = []
+  disque(on, AMI(), [])
+  on('prompt.submit', (_: any, e: any) => { envoyes.push(e.text); return { text: e.text } })
+  on('prompt.fill', (_: any, e: any) => { remplis.push(e.text); return { isFilled: true, text: e.text, cursor: e.text.length } as any })
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: 'ACTU' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'OUTILS' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '/impeccable shape' })).toBeDefined()
+  await ui.press({ key: 'outil-visuel-1' })
+  await clock.advance(50)
+  expect(remplis.at(-1)).toBe('/impeccable shape ')
+  expect(envoyes).toEqual([])
+  await ui.press({ key: 'outils-chantier' })
+  expect(await ui.find({ type: 'Text', text: /préparer le chantier/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '/impeccable shape' })).toBeUndefined()
+  await ui.press({ key: 'outils-chantier' }) // recliquer referme
+  expect(await ui.find({ type: 'Text', text: /préparer le chantier/ })).toBeUndefined()
+  await ui.press({ key: 'outils-methode' })
+  await ui.press({ key: 'outil-methode-0' })
+  await clock.advance(50)
+  expect(remplis.at(-1)).toBe('Interroge-moi sur ')
+  expect(envoyes).toEqual([])
+  await ui.unmount()
+})
+
+test('boite a outils : panneau tres etroit, fil et outils s empilent', async ($, on) => {
+  disque(on, AMI(), [])
+  const clock = mock.clock(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, bodyColumns: 30 } })
+  expect(await ui.find({ type: 'Text', text: 'ACTU' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '/impeccable init' })).toBeDefined()
+  await ui.unmount()
+})

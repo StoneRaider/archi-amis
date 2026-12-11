@@ -219,6 +219,44 @@ const colTaches = atom({ plugin: 'assistant-archi', key: 'colTaches' } as const,
 const tachesTout = atom({ plugin: 'assistant-archi', key: 'tachesTout' } as const, false)
 const NOM_COL: Record<Colonne, string> = { a_faire: 'à faire', en_cours: 'en cours', fait: 'fait' }
 
+// ---------- boite a outils : a droite du fil d'actu, un pense-bete par type de travail ----------
+// Un clic sur une ligne PRE-REMPLIT la zone de saisie de la conversation (rien n'est envoye) : on complete et on valide.
+// Tiroirs : un seul ouvert a la fois ; 'aucun' = tous fermes. On ajoute une ligne ici a chaque nouvel outil.
+type OngletOutils = 'visuel' | 'chantier' | 'methode'
+type Outil = { titre: string; aide: string; texte: string }
+const ongletOutils = atom({ plugin: 'assistant-archi', key: 'ongletOutils' } as const, 'visuel' as OngletOutils | 'aucun')
+const OUTILS: Record<OngletOutils, { nom: string; lignes: Outil[] }> = {
+  visuel: {
+    nom: 'Site · appli',
+    lignes: [
+      { titre: '/impeccable init', aide: 'pose le style du projet', texte: '/impeccable init ' },
+      { titre: '/impeccable shape', aide: 'créer un écran de zéro', texte: '/impeccable shape ' },
+      { titre: '/impeccable critique', aide: 'juger une page, chasser le look IA', texte: '/impeccable critique ' },
+      { titre: '/impeccable polish', aide: 'finitions avant mise en ligne', texte: '/impeccable polish ' },
+      { titre: '/impeccable adapt', aide: 'passer la page au téléphone', texte: '/impeccable adapt ' },
+      { titre: 'bibliothèques d\'UI', aide: 'Uiverse, GSAP, Magic UI, Aceternity…', texte: 'Pioche dans les bibliothèques d\'UI pour ' },
+      { titre: 'mobile : Ionic', aide: 'rendu iOS / Android sans React', texte: 'Fais la version téléphone avec Ionic de ' },
+    ],
+  },
+  chantier: {
+    nom: 'Chantier',
+    lignes: [
+      { titre: 'préparer le chantier', aide: 'matériaux, phases, liste de courses', texte: 'Prépare le chantier : ' },
+      { titre: 'liste de matériel', aide: 'tout, petit matériel compris', texte: 'Qu\'est-ce qu\'il me faut pour ' },
+      { titre: 'impression 3D', aide: 'matière, réglages, étapes', texte: 'Prépare l\'impression 3D de ' },
+    ],
+  },
+  methode: {
+    nom: 'Méthode',
+    lignes: [
+      { titre: 'interroge-moi', aide: 'questions numérotées avant d\'agir', texte: 'Interroge-moi sur ' },
+      { titre: 'fais le plan', aide: 'sections, vagues, en parallèle', texte: 'Planifie : ' },
+      { titre: 'trouver des boucles', aide: 'tâches qui reviennent, à confier', texte: 'Trouve-moi des boucles' },
+      { titre: 'passation', aide: 'pour reprendre dans une autre session', texte: 'Fais une passation' },
+    ],
+  },
+}
+
 async function lireTaches($: any) {
   try {
     const d = json(await $.fs.read(TACHES))
@@ -501,13 +539,21 @@ async function rafraichir($: any) {
 }
 
 let tourEnCours = false
-let enAttente: string[] = []
+let dejaRenvoye = '' // le dernier message renvoye apres une coupure (jamais deux fois de suite)
 
 async function envoyer($: any, texte: string) {
   const t = texte.trim().normalize('NFC')
   if (!t) return
   const nom = (await read($, reglage)).assistant
   const complet = prefixe(nom).test(t) ? t : `${nom}, ${t}`
+  // pas de file d'attente maison : elle pouvait rester bloquee apres un tour interrompu, et les messages
+  // gardes se perdaient. Le message part toujours ; pendant un tour, il entre dans le tour en cours.
+  if (tourEnCours) {
+    try {
+      $.ui.toast('Message envoyé pendant que je travaille.')
+    } catch {}
+  }
+  await update($, saisie, n => n + 1)
   // un message envoye par le panneau a l'origine « plugin », jamais « composer » : l'appli refuse alors d'ouvrir
   // une session. Pour ces demandes-la, le texte va dans la zone de saisie et l'utilisateur appuie sur Entree :
   // ce geste-la compte comme tape par lui.
@@ -517,9 +563,6 @@ async function envoyer($: any, texte: string) {
       const brouillon = (avant?.text ?? '').trim()
       const r = await $.prompt.fill({ text: (brouillon ? '\n' : '') + complet, mode: 'append' })
       if (r?.isFilled) {
-        try {
-          await update($, saisie, n => n + 1)
-        } catch {}
         try {
           $.ui.toast('Appuie sur Entrée pour ouvrir la session.')
         } catch {}
@@ -534,27 +577,49 @@ async function envoyer($: any, texte: string) {
       }
     } catch {}
   }
-  if (tourEnCours) {
-    enAttente.push(complet)
+  void soumettre($, complet, tourEnCours)
+}
+
+// Envoi sur : `$.prompt.submit` ne rejette pas quand le moteur jette un message (par exemple apres un Stop
+// pendant un tour) : il resout `{ drop }`. Donc :
+// 1. pendant un tour, le message est confie tout de suite au moteur (`wait: false` : prevu pour qu'il entre
+//    dans le tour en cours ; les versions qui ignorent l'option le gardent pour la fin du tour) ;
+// 2. s'il est jete quand meme, il repart une fois, en attendant la fin du tour ;
+// 3. jete une deuxieme fois, il va dans la zone de saisie, avec un message : rien ne se perd sans le dire.
+async function soumettre($: any, texte: string, pendantTour: boolean, essai = 0) {
+  let r: any
+  try {
+    r = await $.prompt.submit(pendantTour && essai === 0 ? { text: texte, asUser: true, wait: false } : { text: texte, asUser: true })
+  } catch (err) {
+    r = { drop: String(err) }
+  }
+  if (!r || typeof r.drop !== 'string') return
+  if (essai === 0) {
     try {
-      $.ui.toast('Message gardé : il part dès que la réponse en cours est finie.')
+      $.ui.toast('Ton message a été bloqué : je le renvoie.')
     } catch {}
+    try {
+      $.clock.after(1500, () => void soumettre($, texte, false, 1))
+    } catch {
+      void soumettre($, texte, false, 1)
+    }
     return
   }
-  await update($, saisie, n => n + 1)
-  await $.prompt.submit({ text: complet, asUser: true })
+  let rempli = false
+  try {
+    const avant: any = await Promise.resolve($.prompt.read()).catch(() => null)
+    const brouillon = (avant?.text ?? '').trim()
+    rempli = !!(await $.prompt.fill({ text: (brouillon ? '\n' : '') + texte, mode: 'append' }))?.isFilled
+  } catch {}
+  try {
+    $.ui.toast(rempli
+      ? 'Ton message n’est pas parti : il est dans la zone de saisie, appuie sur Entrée.'
+      : 'Ton message n’est pas parti : « ' + court(texte, 80) + ' ». Renvoie-le.')
+  } catch {}
 }
 
 // demandes d'ouverture de session : « ouvre-moi une session », « lance une nouvelle session », « une session à part »…
 const DEMANDE_SESSION = /\bsession\s+(à|a)\s+part\b|\b(ouvre|ouvrir|lance|lancer|démarre|demarre|crée|cree)[-\s](moi|nous)?[-\s]?(une|un)?\s*(nouvelle\s+)?session\b(?!\s+(ssh|stripe|de\s+tests?|parlementaire)\b)/i
-
-async function viderAttente($: any) {
-  if (!enAttente.length) return
-  const lot = enAttente
-  enAttente = []
-  await update($, saisie, n => n + 1)
-  await $.prompt.submit({ text: lot.join('\n\n'), asUser: true })
-}
 
 const MOT_ETAT: Record<Etat, string> = {
   attente: 'Je suis là.',
@@ -616,16 +681,19 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       tourEnCours = false
-      if (enAttente.length) {
-        try {
-          $.clock.after(400, () => void viderAttente($))
-        } catch {
-          void viderAttente($)
-        }
-      }
       void lireAffichage($)
       const ok = e.reason === 'answer' || e.reason === 'aborted'
       await update($, etat, () => (ok ? 'attente' : 'erreur') as Etat)
+      // un tour coupe dans les 4 premieres secondes sans un mot (l'appli qui redemarre, par exemple) :
+      // la question est renvoyee, une seule fois
+      const q = derniereQuestion
+      if (e.reason === 'aborted' && !e.answer.trim() && (e.durationMs ?? 99999) < 4000 && q && !q.startsWith('<') && q !== dejaRenvoye) {
+        dejaRenvoye = q
+        try {
+          $.ui.toast('Ton message a été coupé avant ma réponse : je le renvoie.')
+        } catch {}
+        void soumettre($, q, false, 1)
+      } else if (e.reason === 'answer') dejaRenvoye = ''
       if (e.answer.trim()) {
         await update($, fil, l => [...l, { qui: 'archi' as const, texte: court(e.answer, 1500), heure: heure() }].slice(-12))
         if (e.reason === 'answer' && (await read($, tourArchi))) {
@@ -693,6 +761,7 @@ export const register: Register = on => {
     const actus = await read($, actu)
     const plus = await read($, actuPlus)
     const ong = await read($, onglet)
+    const ongO = await read($, ongletOutils)
     const lesTaches = await read($, taches)
     const col = await read($, colTaches)
     const tout = await read($, tachesTout)
@@ -722,6 +791,10 @@ export const register: Register = on => {
       repos: `${nom} attend`, ecoute: `${nom} écoute`, reflechit: `${nom} réfléchit`, parle: `${nom} parle`, erreur: `${nom} a un souci`, pause: `${nom} en pause`,
     }
     const motEtat = !reg.pret && et === 'attente' ? `Pour faire connaissance : « ${nom}, salut »` : MOT_ETAT[et]
+    // fil d'actu et outils cote a cote ; sous 40 colonnes on les empile pour garder des lignes lisibles
+    const cote = (((e.props as any)?.bodyColumns ?? 44) as number) >= 40
+    const demi = cote ? '50%' : undefined
+    const ouvert: OngletOutils | 'aucun' = ongO in OUTILS || ongO === 'aucun' ? ongO : 'visuel'
 
     return (
       <Box flexDirection="column" backgroundColor={C.fond} padding={1}>
@@ -771,11 +844,12 @@ export const register: Register = on => {
             )}
           </Box>
         ) : (
-          <Box key="actu" flexDirection="column" marginTop={1} backgroundColor={C.fond2} borderStyle="round" borderColor={C.vertSombre} padding={1}>
+          <Box key="bas" flexDirection={cote ? 'row' : 'column'} marginTop={1} gap="xs" alignItems={cote ? 'flex-start' : undefined}>
+          <Box key="actu" flexDirection="column" width={demi} backgroundColor={C.fond2} borderStyle="round" borderColor={C.vertSombre} padding={1}>
             <Box flexDirection="row" justifyContent="space-between" alignItems="center">
-              <Box flexDirection="row" gap="sm">
+              <Box flexDirection="row" gap="sm" flexWrap="wrap" flexShrink={1}>
                 <Button key="onglet-fil" plain onPress={() => void update($, onglet, () => 'fil' as const)}>
-                  <Text color={ong === 'fil' ? C.vert : C.texte2} weight="semibold" size="footnote">FIL D'ACTU</Text>
+                  <Text color={ong === 'fil' ? C.vert : C.texte2} weight="semibold" size="footnote">ACTU</Text>
                 </Button>
                 <Button key="onglet-taches" plain onPress={() => void update($, onglet, () => 'taches' as const)}>
                   <Text color={ong === 'taches' ? C.vert : C.texte2} weight="semibold" size="footnote">{'TÂCHES ' + compte.en_cours + '/' + compte.a_faire}</Text>
@@ -828,12 +902,19 @@ export const register: Register = on => {
               <Text color={C.texte2} size="caption" italic>Rien de neuf pour l'instant.</Text>
             ) : (
               actus.slice(0, plus ? 25 : 8).map((a, i) => (
-                <Box key={'a-' + i} flexDirection="row" justifyContent="space-between" gap="xs" marginTop={i ? 0 : 1}>
-                  <Box flexDirection="column" flexShrink={1}>
-                    <Text color={a.alerte ? C.rouge : C.texte} size="caption">{a.icone + ' ' + court(a.texte, 140)}</Text>
+                cote ? (
+                  <Box key={'a-' + i} flexDirection="column" marginTop={1}>
+                    <Text color={a.alerte ? C.rouge : C.texte} size="caption">{a.icone + ' ' + court(a.texte, 90)}</Text>
+                    <Text color={C.texte2} size="caption">{quand(a.quand)}</Text>
                   </Box>
-                  <Text color={C.texte2} size="caption">{quand(a.quand)}</Text>
-                </Box>
+                ) : (
+                  <Box key={'a-' + i} flexDirection="row" justifyContent="space-between" gap="xs" marginTop={i ? 0 : 1}>
+                    <Box flexDirection="column" flexShrink={1}>
+                      <Text color={a.alerte ? C.rouge : C.texte} size="caption">{a.icone + ' ' + court(a.texte, 140)}</Text>
+                    </Box>
+                    <Text color={C.texte2} size="caption">{quand(a.quand)}</Text>
+                  </Box>
+                )
               ))
             )}
             {ong === 'fil' && actus.length > 8 ? (
@@ -841,6 +922,33 @@ export const register: Register = on => {
                 <Text color={C.texte2} size="caption">{plus ? 'moins ▲' : `voir plus (${Math.min(25, actus.length) - 8}) ▼`}</Text>
               </Button>
             ) : null}
+          </Box>
+          {/* la boite a outils, a droite du fil d'actu */}
+          <Box key="outils" flexDirection="column" width={demi} backgroundColor={C.fond2} borderStyle="round" borderColor={C.vertSombre} padding={1}>
+            <Text color={C.texte2} weight="semibold" size="footnote">OUTILS</Text>
+            {(Object.keys(OUTILS) as OngletOutils[]).map(k => (
+              <Box key={'tiroir-' + k} flexDirection="column" marginTop={1}>
+                <Button key={'outils-' + k} plain onPress={() => void update($, ongletOutils, v => (v === k ? 'aucun' : k))}>
+                  <Text color={ouvert === k ? C.vert : C.texte} weight="semibold" size="caption">
+                    {(ouvert === k ? '▾  ' : '▸  ') + OUTILS[k].nom + (ouvert === k ? '' : '  · ' + OUTILS[k].lignes.length)}
+                  </Text>
+                </Button>
+                {ouvert === k
+                  ? OUTILS[k].lignes.map((o, i) => (
+                      <Box key={'o-' + k + '-' + i} flexDirection="column" marginTop={1} paddingLeft={2}>
+                        <Button key={'outil-' + k + '-' + i} plain onPress={() => void Promise.resolve($.prompt.fill({ text: o.texte })).catch(() => {})}>
+                          <Text color={C.vert} size="caption">{o.titre}</Text>
+                        </Button>
+                        <Text color={C.texte2} size="caption">{o.aide}</Text>
+                      </Box>
+                    ))
+                  : null}
+              </Box>
+            ))}
+            <Box marginTop={1}>
+              <Text color={C.texte2} size="caption" italic>Un clic écrit la commande dans la saisie, sans l'envoyer.</Text>
+            </Box>
+          </Box>
           </Box>
         )}
 

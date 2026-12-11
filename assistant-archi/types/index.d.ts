@@ -41,6 +41,7 @@ declare module 'claude-code' {
       taches: Shaped<Tache[]>
       colTaches: Colonne
       tachesTout: boolean
+      ongletOutils: 'visuel' | 'chantier' | 'methode' | 'aucun'
       affichage: Shaped<{ titre: string; plein?: boolean; elements: { type: 'texte' | 'image'; texte?: string; svg?: string; legende?: string; largeur?: number; hauteur?: number }[]; quand: number } | null>
     }
   }
