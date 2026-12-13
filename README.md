@@ -11,15 +11,18 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | **Le château** (`~/Archi/`) | Ta mémoire longue en simples fichiers texte : une pièce par sujet (moi, personnes, projets, travail, méthodes, leçons, bibliothèque, enquêtes…), une feuille de route, un tableau de tâches. L'assistant le lit avant de répondre et y range ce qui doit durer. |
 | **Le panneau** | Dans l'onglet Code de l'appli Claude : la sphère au-dessus du lac, la voix, le fil d'actu, les tâches en kanban, une zone où l'assistant affiche ce que tu lui demandes. |
 | **Skill `archi`** | L'assistant lui-même : son ton, sa façon de lire et de ranger le château, ses garde-fous. |
-| **Skill `methode-de-travail`** | Brief en 5 lignes, un chantier par session, la boucle étape → tests → relecture, la passation. Et pour un gros chantier, la planification : il découpe en sections rangées en vagues, lance en parallèle, chez des sous-agents, toutes celles qui ne dépendent pas les unes des autres, vérifie et rassemble leur travail, et ne s'arrête que quand ta décision est nécessaire. |
+| **Skill `methode-de-travail`** | Brief en 5 lignes, fiche d'architecture avant le code, un chantier par session, la boucle étape → tests → relecture, la passation. Et pour un gros chantier, la planification : il découpe en sections rangées en vagues, lance en parallèle, chez des sous-agents, toutes celles qui ne dépendent pas les unes des autres, vérifie et rassemble leur travail, et ne s'arrête que quand ta décision est nécessaire. |
 | **Skill `interrogatoire`** | Il te pose des questions en rafales, chacune avec sa réponse recommandée, jusqu'à ce que vous soyez d'accord. |
 | **Skill `passation`** | Il résume la session pour qu'une nouvelle reprenne sans rien réexpliquer. |
 | **Skill `boucles`** | Il repère ce qui revient dans ton travail et en fait des fiches d'automatisation. |
 | **Skill `impeccable`** | Design d'interfaces (sites, applis, tableaux de bord, maquettes) avec un vrai parti pris, puis vérification à l'écran. Skill de Paul Bakaus, copié tel quel (Apache 2.0). |
 
-## Nouveautés 1.4.0
+## Nouveautés 1.4.1
 
-- **La planification entre dans la méthode de travail** : plus de skill `planification` à part, c'est maintenant la partie 10 du skill `methode-de-travail` (« planifie », « fais le plan », « déroule le plan » marchent comme avant). Si tu mets à jour depuis une ancienne version, supprime le dossier `skills/planification` s'il reste, pour ne pas l'avoir en double.
+- **La planification entre dans la méthode de travail** : elle fait maintenant partie du skill `methode-de-travail` (§1 ter, détaillée dans le fichier `planification.md` rangé à côté). « Planifie », « fais le plan », « déroule le plan » marchent comme avant.
+- **Fiche d'architecture avant le code** : pour un projet de code qui dure, l'assistant propose 2 ou 3 approches, écrit une fiche `ARCHITECTURE.md` d'une page (briques, contrats, données, décisions), te fait valider le seul choix d'architecture, puis construit sans redemander.
+- **Exceptions aux garde-fous par projet** : au brief, il passe en revue les garde-fous que le chantier va rencontrer (push, mise en ligne, mail…) et te demande si tu accordes une exception sur ce projet, notée précisément (quoi, vers où, plafond). Un paiement et une suppression définitive restent toujours confirmés au moment.
+- L'ancien skill `planification` n'existe plus : si tu mets à jour depuis une ancienne version, supprime le dossier `skills/planification` s'il reste, pour ne pas l'avoir en double.
 
 ## Nouveautés 1.2.0
 

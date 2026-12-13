@@ -13,10 +13,10 @@ Adapté du skill « handoff » de Matt Pocock (licence MIT, github.com/mattpococ
 
 1. **Objectif** : ce que l'utilisateur cherche à obtenir, en deux ou trois phrases.
 2. **Où on en est** : ce qui est fait et vérifié, ce qui est fait mais pas encore testé, ce qui reste.
-3. **Décisions prises** et leur raison, une ligne chacune.
+3. **Décisions prises** et leur raison, une ligne chacune, dont les exceptions aux garde-fous accordées pour ce projet (quoi, vers où, plafond).
 4. **Pièges rencontrés** : ce qui a échoué et pourquoi, pour ne pas le refaire.
 5. **Prochaine étape** : la toute prochaine action concrète.
-6. **Skills conseillés** pour la prochaine session (par exemple `interrogatoire`, `methode-de-travail` pour planifier, ou `boucles`).
+6. **Skills conseillés** pour la prochaine session (par exemple `interrogatoire`, `methode-de-travail` pour planifier (§1 ter), ou `boucles`).
 
 Si l'utilisateur précise à quoi servira la prochaine session, oriente le document vers ce sujet.
 
