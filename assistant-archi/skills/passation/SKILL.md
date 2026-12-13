@@ -16,7 +16,7 @@ Adapté du skill « handoff » de Matt Pocock (licence MIT, github.com/mattpococ
 3. **Décisions prises** et leur raison, une ligne chacune.
 4. **Pièges rencontrés** : ce qui a échoué et pourquoi, pour ne pas le refaire.
 5. **Prochaine étape** : la toute prochaine action concrète.
-6. **Skills conseillés** pour la prochaine session (par exemple `interrogatoire`, `planification` ou `boucles`).
+6. **Skills conseillés** pour la prochaine session (par exemple `interrogatoire`, `methode-de-travail` pour planifier, ou `boucles`).
 
 Si l'utilisateur précise à quoi servira la prochaine session, oriente le document vers ce sujet.
 

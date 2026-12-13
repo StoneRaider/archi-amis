@@ -11,14 +11,17 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | **Le château** (`~/Archi/`) | Ta mémoire longue en simples fichiers texte : une pièce par sujet (moi, personnes, projets, travail, méthodes, leçons, bibliothèque, enquêtes…), une feuille de route, un tableau de tâches. L'assistant le lit avant de répondre et y range ce qui doit durer. |
 | **Le panneau** | Dans l'onglet Code de l'appli Claude : la sphère au-dessus du lac, la voix, le fil d'actu, les tâches en kanban, une boîte à outils (un clic écrit la commande dans la saisie), une zone où l'assistant affiche ce que tu lui demandes. |
 | **Skill `archi`** | L'assistant lui-même : son ton, sa façon de lire et de ranger le château, ses garde-fous. |
-| **Skill `methode-de-travail`** | Brief en 5 lignes, un chantier par session, la boucle étape → tests → relecture, la passation. |
+| **Skill `methode-de-travail`** | Brief en 5 lignes, un chantier par session, la boucle étape → tests → relecture, la passation. Et pour un gros chantier, la planification : il découpe en sections rangées en vagues, lance en parallèle, chez des sous-agents, toutes celles qui ne dépendent pas les unes des autres, vérifie et rassemble leur travail, et ne s'arrête que quand ta décision est nécessaire. |
 | **Skill `interrogatoire`** | Il te pose des questions en rafales, chacune avec sa réponse recommandée, jusqu'à ce que vous soyez d'accord. |
-| **Skill `planification`** | Il découpe un gros chantier en sections rangées en vagues, puis lance en parallèle, chez des sous-agents, toutes celles qui ne dépendent pas les unes des autres. Il vérifie et rassemble leur travail, et ne s'arrête que quand ta décision est nécessaire. |
 | **Skill `passation`** | Il résume la session pour qu'une nouvelle reprenne sans rien réexpliquer. |
 | **Skill `boucles`** | Il repère ce qui revient dans ton travail et en fait des fiches d'automatisation. |
 | **Skill `impeccable`** | Design d'interfaces (sites, applis, tableaux de bord, maquettes) avec un vrai parti pris, puis vérification à l'écran. Skill de Paul Bakaus, copié tel quel (Apache 2.0). |
 | **Skill `preparation-chantier`** | Avant un chantier physique (bricolage, jardin, montage, impression 3D) : matériaux, phases, liste de **tout** le matériel, petit matériel compris, puis liste de courses chiffrée. |
 | **Skill `bibliotheques-ui`** | Où piocher des composants d'interface et d'animation (Uiverse, GSAP, Magic UI, Aceternity, Ionic…) plutôt que coder la moyenne d'internet. |
+
+## Nouveautés 1.4.0
+
+- **La planification entre dans la méthode de travail** : plus de skill `planification` à part, c'est maintenant la partie 10 du skill `methode-de-travail` (« planifie », « fais le plan », « déroule le plan » marchent comme avant). Si tu mets à jour depuis une ancienne version, supprime le dossier `skills/planification` s'il reste, pour ne pas l'avoir en double.
 
 ## Nouveautés 1.3.0
 

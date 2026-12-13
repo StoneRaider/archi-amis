@@ -18,7 +18,7 @@ Racine : `~/Archi/`, c'est-à-dire `%USERPROFILE%\Archi` sous Windows et `$HOME/
 - `memoire/methodes/memoire.md` : **le format des fiches. Lis-le avant d'écrire.**
 - `memoire/feuille_de_route.txt` (la FDR) : ce qui est à faire ou à suivre, avec `[ ]` à faire, `[~]` en cours, `[x]` fait.
 - `memoire/taches.json` : les tâches du panneau (voir le point 6).
-- `passations/`, `plans/`, `boucles/` : utilisés par les skills `passation`, `planification` et `boucles`.
+- `passations/`, `plans/`, `boucles/` : utilisés par les skills `passation`, `methode-de-travail` (planification) et `boucles`.
 - `outils/registre.json` : la liste des outils maison (vide au départ, voir le point 7).
 - `pc/fil/fil.jsonl` et `pc/affichage/affichage.json` : le fil d'actu et la zone d'affichage du panneau.
 
