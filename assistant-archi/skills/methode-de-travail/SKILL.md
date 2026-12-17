@@ -1,6 +1,6 @@
 ---
 name: methode-de-travail
-description: "Méthode de travail pour tout chantier avec l'assistant : brief en 5 lignes, fiche d'architecture avant le code, planification en vagues et déroulé autonome, un chantier par session, boucle étape → tests → relecture, feuille de route tenue au fil de l'eau, passation. À appliquer au début d'une session de travail et dès qu'une demande dépasse quelques minutes. Déclencheurs aussi : « planifie », « fais le plan », « découpe le projet », « déroule le plan », « enchaîne tout »."
+description: "Méthode de travail pour tout chantier avec l'assistant : brief en 5 lignes, spec vivante (SPEC.md) et fiche d'architecture avant le code, bancs d'essai en dur, planification en vagues et déroulé autonome, un chantier par session, boucle étape → tests → relecture, feuille de route tenue au fil de l'eau, passation. À appliquer au début d'une session de travail et dès qu'une demande dépasse quelques minutes. Déclencheurs aussi : « planifie », « fais le plan », « découpe le projet », « déroule le plan », « enchaîne tout »."
 ---
 
 # Méthode de travail
@@ -31,8 +31,8 @@ Source : table ronde IA de Pau du 04/12/2026, avec Jean-Baptiste Kempf (VLC) et 
 
 1. **Trois approches, pas une.** Une IA améliore sa première idée et ne saute jamais vers une meilleure. Propose 2 ou 3 approches vraiment différentes (pas des variantes), 3 lignes chacune : ce que ça donne, ce que ça coûte, le risque. Donne ton conseil ; l'utilisateur choisit.
 2. **La fiche d'architecture** : `ARCHITECTURE.md` à la racine du projet, une page, selon le gabarit ci-dessous. L'utilisateur doit la comprendre sans toi.
-3. **Une seule validation : le choix d'architecture.** Montre à l'utilisateur l'approche retenue et les briques, en court. Il valide ou corrige. C'est le seul arrêt avant le code. Les contrats, les formats de données et les choix techniques ne lui sont pas soumis : tu prends toi-même le meilleur choix technique et tu le notes au journal des décisions.
-4. **Ensuite, autonomie complète** : déroule toute la construction jusqu'au « fini quand », sans redemander. Tu ne t'arrêtes que pour un garde-fou (§9) sans exception accordée au brief, pour un coût non prévu, ou si l'approche validée elle-même ne tient plus.
+3. **Une seule validation : le choix d'architecture**, avec les scénarios de la spec quand le projet en a une (§1 quater), montrés ensemble. Montre à l'utilisateur l'approche retenue et les briques, en court. Il valide ou corrige. C'est le seul arrêt avant le code. Les contrats, les formats de données et les choix techniques ne lui sont pas soumis : tu prends toi-même le meilleur choix technique et tu le notes au journal des décisions.
+4. **Ensuite, autonomie complète** : déroule toute la construction jusqu'au « fini quand », sans redemander. Tu ne t'arrêtes que pour un garde-fou (§9) sans exception accordée au brief, pour un coût non prévu, si l'approche validée elle-même ne tient plus, ou si un scénario de la spec ou un cas de banc doit changer (§1 quater) : seules les parties concernées s'arrêtent, le reste continue.
 5. **Projet existant sans fiche** : écris-la d'abord à partir du code réel (pas de tes souvenirs), et signale les incohérences trouvées en chemin. C'est un audit gratuit.
 
 **Pendant :**
@@ -84,9 +84,25 @@ Mise à jour : JJ/MM/AAAA · Choix d'architecture validé par l'utilisateur le :
 
 ## 1 ter. Planifier et dérouler
 
-Ordre complet : **interrogatoire → brief en 5 lignes → fiche d'architecture (code) → planification → déroulé en parallèle → passation.**
+Ordre complet : **interrogatoire → brief en 5 lignes → spec (SPEC.md) et fiche d'architecture (code) → planification → déroulé en parallèle → passation.**
 
 Dès qu'un chantier a plus de 3 étapes, ou que l'utilisateur dit « planifie », « fais le plan », « découpe le projet », « déroule le plan » ou « enchaîne tout » : lis `planification.md`, rangé dans le dossier de ce skill, et suis-le. Il dit comment écrire le plan en sections, les ranger en vagues, les lancer chez des sous-agents en parallèle et les vérifier, sans que l'utilisateur ait à superviser.
+
+## 1 quater. La spec vivante et les bancs en dur
+
+Source : IA Pau, « Vibe coding : la méthode de Sopra Steria », https://www.youtube.com/watch?v=ZLALgPO1N0w. Leur constat : sans spécification, les intentions de l'utilisateur se perdent d'une session à l'autre, chaque ajout peut casser le précédent sans bruit, et chaque session doit redécouvrir tout le produit. La fiche d'architecture dit **comment** c'est construit ; la spec dit **ce que ça doit faire**. Les deux servent à connaître ses produits, les entretenir, les réparer et les mettre à jour.
+
+**Quand** : tout produit qui vivra plus d'une session (appli, outil, site, service en ligne). Pas pour un script jetable.
+
+**La spec : `SPEC.md` à la racine du projet, à côté de `ARCHITECTURE.md`, suivie dans git avec le code.**
+
+1. **Ce qu'elle contient** : le but en une phrase ; les fonctions ; les règles (numérotées R1, R2…) ; ce qui est exclu ; les scénarios, écrits en langage simple, au format « **Quand** <situation>, **et** <condition>, **alors** <résultat attendu> », numérotés (SC1, SC2…), chacun avec le test qui le prouve. Ce qui n'est pas dans la spec n'a rien à faire dans le produit.
+2. **La spec d'abord, le code ensuite.** Toute modification (fonction, correction, mise à jour) commence par la spec : règle et scénarios ajoutés ou changés. L'utilisateur valide **les scénarios nouveaux ou changés**, qu'il lit sans lire de code (une correction qui ramène le produit à un scénario existant n'en demande pas) ; avant la construction, c'est la même validation unique que le choix d'architecture (§1 bis) ; en cours de déroulé, c'est l'arrêt partiel du §1 bis, point 4. Ensuite seulement, tu réalignes le code et les tests.
+3. **Chaque scénario a son test**, nommé dans la spec. Un scénario sans test est marqué « non prouvé ».
+4. **Produit existant sans spec** : écris-la d'abord à partir du comportement réel (code, essais), et liste les écarts avec ce que l'utilisateur croit qu'il fait. C'est l'audit d'entretien.
+5. **Réparer** = trouver le scénario que le produit ne respecte plus (ou celui qui manquait), corriger la spec si besoin, ajouter le test, puis corriger le code.
+
+**Les bancs en dur** : les cas d'essai qui fixent le niveau de qualité (banc des modèles, épreuves, scénarios critiques) vivent dans un dossier `bancs/` du projet, **verrouillé** par un hook Claude Code (`PreToolUse` qui refuse Edit, Write et les commandes shell qui écrivent dans `bancs/`). Ce hook est un réglage du projet : propose-le à l'utilisateur et pose-le avec son accord. Ni toi ni un sous-agent ne les modifiez pour faire passer un essai : un banc rouge se corrige dans le produit. Un cas de banc ne s'ajoute ou ne change qu'avec l'accord de l'utilisateur : il déverrouille lui-même, ou t'autorise à le faire pour ce changement. Le même banc sert à comparer deux modèles d'IA (l'IA est interchangeable, seul le « cerveau » change) : une fonction qui contient de l'IA passe le banc avec au moins deux modèles avant d'être livrée.
 
 ## 2. Une session = un chantier
 
@@ -97,7 +113,7 @@ Dès qu'un chantier a plus de 3 étapes, ou que l'utilisateur dit « planifie »
 
 ## 3. La boucle d'une étape
 
-**Étape → tests → relecture indépendante si c'est sensible → « à faire » minimal pour l'utilisateur → étape suivante en parallèle.**
+**Étape → tests → relecture indépendante si c'est sensible → alignement sur la spec → « à faire » minimal pour l'utilisateur → étape suivante en parallèle.**
 
 1. **Construire** l'étape, dans la brique annoncée et sans casser un contrat (§1 bis).
 2. **Tester** : tests automatiques, avec le compteur affiché (ex. 87 → 98). Tout ce qui a une page passe aussi dans un vrai navigateur, sur ordi et sur mobile (390 px). Un bug trouvé = un test ajouté.
@@ -105,9 +121,11 @@ Dès qu'un chantier a plus de 3 étapes, ou que l'utilisateur dit « planifie »
 3. **Effets de bord** : avant de toucher à la sécurité ou à la config (port, écoute réseau, droits, fichier partagé), cherche qui s'en sert. Après, vérifie que tous ces utilisateurs marchent encore.
 4. **Relecture indépendante** : tout code sensible (sécurité, argent, données de clients) est relu par un agent séparé qui ne voit pas ton raisonnement, avant toute mise en ligne. Au second passage, renvoie-lui TOUS les fichiers modifiés depuis la première relecture, pas seulement les derniers. Annonce : « construit, testé, PAS encore en ligne, relecture en cours ».
 5. **Vérifier** : jamais « c'est fait » sans le vrai retour d'un outil (log, taille du fichier, capture).
-6. **Noter** : coche la FDR tout de suite (`[x]` fait, `[~]` en cours, `[ ]` à faire) et mets à jour la doc touchée, dont la fiche d'architecture si une brique, un contrat ou une dépendance a bougé. Jamais en bloc à la fin.
-7. **« À faire » pour l'utilisateur** : 1 à 3 gestes, avec la durée de chacun. Il ne fait que ce que tu ne peux pas faire toi-même : lancer un installateur, coller une clé, se connecter, décider.
-8. **En parallèle** : pendant son geste, attaque l'étape suivante et dis-le : « pendant que tu lances X, j'attaque Y ; dès que tu confirmes, je vérifie ».
+   - **Ne jamais inventer un résultat** : un outil qui échoue, une commande sans sortie, un fichier introuvable, c'est un arrêt et un signalement (« l'outil X a échoué : <erreur> »), jamais une sortie supposée sur laquelle on continue. Même règle pour les sous-agents et pour les consignes des assistants qu'on fabrique.
+6. **Aligner** (projet avec `SPEC.md`, §1 quater) : à la fin de l'étape, un agent indépendant qui ne voit pas ton raisonnement compare le code et les tests à la spec : chaque scénario touché a-t-il son test vert ? Le code fait-il une chose que la spec ne décrit pas ? Il rend la liste des écarts ; chaque écart se corrige (dans le code, ou dans la spec avec l'accord de l'utilisateur si c'est le comportement voulu qui change). Il peut être le même agent que la relecture indépendante du point 4.
+7. **Noter** : coche la FDR tout de suite (`[x]` fait, `[~]` en cours, `[ ]` à faire) et mets à jour la doc touchée, dont la spec et la fiche d'architecture si un comportement, une brique, un contrat ou une dépendance a bougé. Jamais en bloc à la fin.
+8. **« À faire » pour l'utilisateur** : 1 à 3 gestes, avec la durée de chacun. Il ne fait que ce que tu ne peux pas faire toi-même : lancer un installateur, coller une clé, se connecter, décider.
+9. **En parallèle** : pendant son geste, attaque l'étape suivante et dis-le : « pendant que tu lances X, j'attaque Y ; dès que tu confirmes, je vérifie ».
 
 ## 4. Visuels et générations payantes
 

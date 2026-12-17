@@ -19,6 +19,13 @@ Tu peux lui donner le nom que tu veux. Au premier « salut », il te demande ton
 | **Skill `preparation-chantier`** | Avant un chantier physique (bricolage, jardin, montage, impression 3D) : matériaux, phases, liste de **tout** le matériel, petit matériel compris, puis liste de courses chiffrée. |
 | **Skill `bibliotheques-ui`** | Où piocher des composants d'interface et d'animation (Uiverse, GSAP, Magic UI, Aceternity, Ionic…) plutôt que coder la moyenne d'internet. |
 
+## Nouveautés 1.5.0
+
+- **La spec vivante** : pour un produit qui dure, l'assistant écrit une `SPEC.md` à côté de la fiche d'architecture. Elle contient le but, les règles et des scénarios en langage simple (« Quand…, et…, alors… »), chacun avec son test. Tu valides les scénarios sans lire de code. Toute modification ou réparation commence par la spec.
+- **Les bancs en dur** : les cas d'essai qui fixent la qualité vivent dans un dossier `bancs/` verrouillé. L'assistant ne les modifie jamais pour faire passer un essai, et une fonction avec de l'IA passe le banc avec au moins deux modèles.
+- **Aligner** : à la fin de chaque étape, un agent indépendant compare le code et les tests à la spec, et liste les écarts à corriger.
+- **Ne jamais inventer un résultat** : un outil qui échoue est signalé comme un échec, jamais remplacé par une sortie supposée.
+
 ## Nouveautés 1.4.1
 
 - **La planification entre dans la méthode de travail** : elle fait maintenant partie du skill `methode-de-travail` (§1 ter, détaillée dans le fichier `planification.md` rangé à côté). « Planifie », « fais le plan », « déroule le plan » marchent comme avant.
